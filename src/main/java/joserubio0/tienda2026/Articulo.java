@@ -48,7 +48,7 @@ public class Articulo {
 
     @Override
     public String toString() {
-        return "articulo{" + "idArticulo=" + idArticulo + ", descripcion=" + descripcion + ", existencias=" + existencias + ", pvp=" + pvp + '}';
+        return idArticulo + " - " + descripcion + " - " + existencias + " - " + '(' + pvp + ')';
     }
 
 }
