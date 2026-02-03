@@ -1,10 +1,17 @@
 package joserubio0.tienda2026;
 
+/**
+ *
+ * @author JoseRubio0
+ */
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Scanner;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class Tienda2026 {
 
@@ -23,10 +30,11 @@ public class Tienda2026 {
         Tienda2026 t2026 = new Tienda2026();
         t2026.cargaDatos();
         t2026.menuPrincipal();
+
     }
 
     //<editor-fold defaultstate="collapsed" desc="MENUS">
-    private static void menuPrincipal() {
+    private void menuPrincipal() {
         int opcion;
         do {
             System.out.println("\n\n\n\n\n\t\t\t MENU PRINCIPAL");
@@ -39,24 +47,20 @@ public class Tienda2026 {
 
             switch (opcion) {
                 case 1:
-
+                    menuArticulos();
                     break;
                 case 2:
-
+                    menuClientes();
                     break;
                 case 3:
-
+                    menuPedidos();
                     break;
-                case 4:
-
-                    break;
-
             }
         } while (opcion != 9);
 
     }
 
-    private static void menuArticulos() {
+    private void menuArticulos() {
         int opcion;
         do {
             System.out.println("\n\n\n\n\n\t\t\t MENU DE ARTICULOS");
@@ -70,7 +74,7 @@ public class Tienda2026 {
 
             switch (opcion) {
                 case 1:
-
+                    altaArticulos();
                     break;
                 case 2:
 
@@ -79,7 +83,7 @@ public class Tienda2026 {
 
                     break;
                 case 4:
-
+                    listaArticulos();
                     break;
 
             }
@@ -87,7 +91,7 @@ public class Tienda2026 {
 
     }
 
-    private static void menuClientes() {
+    private void menuClientes() {
         int opcion;
         do {
             System.out.println("\n\n\n\n\n\t\t\t MENU DE CLIENTES");
@@ -118,7 +122,7 @@ public class Tienda2026 {
 
     }
 
-    private static void menuPedidos() {
+    private void menuPedidos() {
         int opcion;
         do {
             System.out.println("\n\n\n\n\n\t\t\t MENU DE PEDIDOS");
@@ -132,7 +136,7 @@ public class Tienda2026 {
 
             switch (opcion) {
                 case 1:
-
+                    nuevoPedido();
                     break;
                 case 2:
 
@@ -141,7 +145,7 @@ public class Tienda2026 {
 
                     break;
                 case 4:
-
+                    listadoPedidos();
                     break;
 
             }
@@ -149,6 +153,7 @@ public class Tienda2026 {
 
     }
 //</editor-fold>
+    //<editor-fold defaultstate="collapsed" desc="ARTICULOS">
 
     public void altaArticulos() {
         String idArticulo, descripcion, existencias, pvp;
@@ -183,8 +188,9 @@ public class Tienda2026 {
         }
 
     }
-    
-    
+//</editor-fold>
+    //<editor-fold defaultstate="collapsed" desc="CLIENTES">
+
     public void listaClientes() {
         System.out.println("");
         for (Cliente c : clientes.values()) {
@@ -195,15 +201,122 @@ public class Tienda2026 {
             System.out.println(s);
         }
     }
+//</editor-fold>
+    //<editor-fold defaultstate="collapsed" desc="PEDIDOS">
 
-    public void listaPedidos() {
-        System.out.println("");
+    private String generaIdPedido(String idCliente) {
+        String nuevoId; // variable para ir construyendo un nuevo idPedido
+        // Calculamos en la variable contador cuantos pedidos tiene el cliente seleccionado
+        int contador = 0;
         for (Pedido p : pedidos) {
-            System.out.println(p);
+            if (p.getClientePedido().getIdCliente().equalsIgnoreCase(idCliente)) {
+                contador++;
+            }
+        }
+        contador++; //sumamos a contador 1 para el nuevo pedido
+        nuevoId = idCliente + " - " + String.format("%03d", contador) + " / " + LocalDate.now().getYear();
+        return nuevoId;
+    }
+
+    private void stock(String idArticulo, int unidades) throws StockCero, StockInsuficiente {
+        if (articulos.get(idArticulo).getExistencias() == 0) {
+            throw new StockCero("0 unidades disponibles de: " + articulos.get(idArticulo).getDescripcion());
+        }
+        if (articulos.get(idArticulo).getExistencias() < unidades) {
+            throw new StockInsuficiente("unidades disponibles de " + articulos.get(idArticulo).getDescripcion());
         }
     }
 
+    private void nuevoPedido() {
+        sc.nextLine();
+        String idCliente;
+        do {
+            System.out.println("DNI (id) CLIENTE:");
+            idCliente = sc.nextLine().toUpperCase();
+            if (!clientes.containsKey(idCliente)) {
+                System.out.println("No es cliente de la tienda."
+                        + " Desea darse de alta o compra como invitado");
+            }
+        } while (!MetodosAux.validarDNI(idCliente));
 
+        ArrayList<LineaPedido> cestaCompra = new ArrayList();
+        String idArticulo;
+        int unidades = 0;
+        System.out.print("Teclee el ID del artículo deseado (FIN para terminar la compra)");
+        idArticulo = sc.next();
+        while (!idArticulo.equalsIgnoreCase("FIN")) {
+            System.out.print("Teclea las unidades deseadas: ");
+            unidades = sc.nextInt();
+
+            try {
+                stock(idArticulo, unidades);
+                cestaCompra.add(new LineaPedido(idArticulo, unidades));
+                //articulos.get(idArticulo).setExistencias(articulos.get(idArticulo).getExistencias()-unidades);
+            } catch (StockCero ex) {
+                System.out.println(ex.getMessage());
+            } catch (StockInsuficiente ex) {
+                System.out.println(ex.getMessage());
+                System.out.println("¿Quiere hacer el pedido con las unidades existentes?");
+                String respuesta = sc.next();
+                if (respuesta.equalsIgnoreCase("SI")) {
+                    cestaCompra.add(new LineaPedido(idArticulo, articulos.get(idArticulo).getExistencias()));
+                    articulos.get(idArticulo).setExistencias(0);
+                }
+            }
+            System.out.print("Teclee el ID del artículo deseado (FIN para terminar la compra)");
+            idArticulo = sc.next();
+        }
+        if (!cestaCompra.isEmpty()) {
+            System.out.println("Este es tu pedido");
+            double totalPedido = 0;
+            double totalLinea = 0;
+            for (LineaPedido l : cestaCompra) {
+                totalLinea = l.getUnidades() * articulos.get(l.getIdArticulo()).getPvp();
+                totalPedido += totalLinea;
+                System.out.println(l.getIdArticulo() + "-"
+                        + articulos.get(l.getIdArticulo()).getDescripcion()
+                        + " - " + l.getUnidades()
+                        + " - (" + articulos.get(l.getIdArticulo()).getPvp() + ")"
+                        + " - " + totalLinea);
+            }
+            System.out.println("Total:" + totalPedido);
+            System.out.println("Procedemos con la compra (SI/NO) ");
+            String respuesta = sc.next();
+            if (respuesta.equalsIgnoreCase("SI")) {
+                pedidos.add(new Pedido(generaIdPedido(idCliente), clientes.get(idCliente),
+                        LocalDate.now(), cestaCompra));
+                for (LineaPedido l : cestaCompra) {
+                    articulos.get(l.getIdArticulo())
+                            .setExistencias(articulos.get(l.getIdArticulo()).getExistencias() - l.getUnidades());
+                }
+            }
+        }
+    }
+
+    private double totalPedido(Pedido p) {
+        double totalPedido = 0;
+        for (LineaPedido l : p.getCestaCompra()) {
+            totalPedido += l.getUnidades() * articulos.get(l.getIdArticulo()).getPvp();
+        }
+        return totalPedido;
+    }
+
+    private void listadoPedidos() {
+        System.out.println("");
+        for (Pedido p : pedidos) {
+            System.out.println(p + "- Total: " + totalPedido(p));
+        }
+
+        System.out.println("\n");
+        pedidos.stream().sorted(Comparator.comparing(p -> totalPedido(p)))
+                .forEach(p -> System.out.println(p + "- Total: " + totalPedido(p)));
+
+        System.out.println("\n");
+        pedidos.stream().sorted(Comparator.comparing(p -> totalPedido((Pedido) p)).reversed())
+                .forEach(p -> System.out.println(p + "- Total: " + totalPedido(p)));
+    }
+
+    //</editor-fold>
     //<editor-fold defaultstate="collapsed" desc="CARGADATOS">
     public void cargaDatos() {
         clientes.put("80580845T", new Cliente("80580845T", "ANA ", "658111111", "ana@gmail.com"));
